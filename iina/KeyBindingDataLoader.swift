@@ -49,6 +49,7 @@ class KeyBindingDataLoader {
     KBI("playlist-shuffle"),
     KBI.separator(),
     KBI("video-panel", type: .iinaCmd),
+    KBI("cycle-screen-fill", type: .iinaCmd),
     KBI("audio-panel", type: .iinaCmd),
     KBI("sub-panel", type: .iinaCmd),
     KBI("playlist-panel", type: .iinaCmd),

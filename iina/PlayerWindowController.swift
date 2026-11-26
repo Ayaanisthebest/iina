@@ -724,6 +724,8 @@ class PlayerWindowController: NSWindowController, NSWindowDelegate {
       menuActionHandler.menuDeleteCurrentFile(.dummy)
     case .deleteCurrentFileHard:
       menuActionHandler.menuDeleteCurrentFileHard(.dummy)
+    case .cycleScreenFill:
+      player.mainWindow.cycleScreenFill()
     default:
       break
     }

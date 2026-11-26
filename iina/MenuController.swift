@@ -136,6 +136,7 @@ class MenuController: NSObject, NSMenuDelegate {
   @IBOutlet weak var biggerSize: NSMenuItem!
   @IBOutlet weak var smallerSize: NSMenuItem!
   @IBOutlet weak var fitToScreen: NSMenuItem!
+  var screenFill: NSMenuItem!
   @IBOutlet weak var fullScreen: NSMenuItem!
   @IBOutlet weak var pictureInPicture: NSMenuItem!
   @IBOutlet weak var alwaysOnTop: NSMenuItem!
@@ -289,6 +290,14 @@ class MenuController: NSObject, NSMenuDelegate {
     (halfSize.tag, normalSize.tag, normalSizeRetina.tag, doubleSize.tag, fitToScreen.tag, biggerSize.tag, smallerSize.tag) = (0, 1, -1, 2, 3, 11, 10)
     for item in [halfSize, normalSize, normalSizeRetina, doubleSize, fitToScreen, biggerSize, smallerSize] {
       item?.action = #selector(MainWindowController.menuChangeWindowSize(_:))
+    }
+    screenFill = NSMenuItem(title: NSLocalizedString("menu.screen_fill", comment: "Fill Screen"),
+                             action: #selector(MainWindowController.menuCycleScreenFill(_:)),
+                             keyEquivalent: "")
+    if let fitToScreen, let index = videoMenu.items.firstIndex(of: fitToScreen) {
+      videoMenu.insertItem(screenFill, at: index + 1)
+    } else {
+      videoMenu.addItem(screenFill)
     }
 
     // -- screen
@@ -892,6 +901,7 @@ class MenuController: NSObject, NSMenuDelegate {
       (biggerSize, true, [IINACommand.biggerWindow.rawValue], false, nil, nil),
       (smallerSize, true, [IINACommand.smallerWindow.rawValue], false, nil, nil),
       (fitToScreen, true, [IINACommand.fitToScreen.rawValue], false, nil, nil),
+      (screenFill, true, [IINACommand.cycleScreenFill.rawValue], false, nil, nil),
       (miniPlayer, true, [IINACommand.toggleMusicMode.rawValue], false, nil, nil),
       (liveText, true, [IINACommand.liveText.rawValue], false, nil, nil),
       (pictureInPicture, true, [IINACommand.togglePIP.rawValue], false, nil, nil),

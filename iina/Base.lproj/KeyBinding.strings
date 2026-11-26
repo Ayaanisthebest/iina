@@ -49,6 +49,7 @@
 "iina.bigger-window" = "Bigger Window";
 "iina.smaller-window" = "Smaller Window";
 "iina.fit-to-screen" = "Fit to Screen";
+"iina.cycle-screen-fill" = "Fill Screen";
 "iina.toggle-flip" = "Toggle flip";
 "iina.toggle-mirror" = "Toggle mirror";
 "iina.save-playlist" = "Save current playlist";

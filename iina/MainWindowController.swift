@@ -175,6 +175,43 @@ class MainWindowController: PlayerWindowController {
   /** Activated during interactive mode to prevent video view from being compressed */
   var aspectRatioConstraintForInteractiveMode: NSLayoutConstraint?
 
+  /// How far `u` has cropped a wide picture into the screen's letterbox bars.
+  private var screenFillLevel: ScreenFillLevel = .off
+  /// Window frame to restore when screen fill is turned back off. Nil in fullscreen, where the window is already the screen.
+  private var screenFillRestoreFrame: NSRect?
+
+  /// `panscan` blends the fitted picture and a crop that fills the viewport. 0.5 removes half the bars.
+  private enum ScreenFillLevel {
+    case off, half, full
+
+    var panscan: Double {
+      switch self {
+      case .off: return 0
+      case .half: return 0.5
+      case .full: return 1
+      }
+    }
+
+    var next: ScreenFillLevel {
+      switch self {
+      case .off: return .half
+      case .half: return .full
+      case .full: return .off
+      }
+    }
+
+    var osdText: String {
+      switch self {
+      case .off:
+        return NSLocalizedString("osd.screen_fill.off", comment: "Fill: Off")
+      case .half:
+        return NSLocalizedString("osd.screen_fill.half", comment: "Fill: Half")
+      case .full:
+        return NSLocalizedString("osd.screen_fill.full", comment: "Fill: Screen")
+      }
+    }
+  }
+
   // MARK: - Enums
 
   // Window state
@@ -2471,9 +2508,17 @@ class MainWindowController: PlayerWindowController {
 
     let (width, height) = player.videoSizeForDisplay
 
+    if player.info.justStartedFile {
+      resetScreenFillForNewFile()
+    }
+
     // set aspect ratio
     let originalVideoSize = NSSize(width: width, height: height)
-    setWindowAspectRatio(originalVideoSize)
+    if screenFillLevel == .off {
+      setWindowAspectRatio(originalVideoSize)
+    } else {
+      window.aspectRatio = .zero
+    }
     pip.aspectRatio = originalVideoSize
 
     var rect: NSRect
@@ -2583,6 +2628,13 @@ class MainWindowController: PlayerWindowController {
     } else if fsState.isFullscreen {
       log("In full screen mode, setting prior window frame")
       fsState.priorWindowedFrame = rect
+    } else if screenFillLevel != .off {
+      log("Screen fill is active, keeping the window sized to the screen")
+      if let screen = window.screen ?? NSScreen.main {
+        let target = screen.visibleFrame
+        window.setFrame(target, display: true, animate: false)
+        updateWindowParametersForMPV(withFrame: target)
+      }
     } else {
       log("Setting window frame to: \(rect)")
       if player.disableWindowAnimation || Preference.bool(for: .disableAnimations) || !window.isVisible {
@@ -2613,6 +2665,76 @@ class MainWindowController: PlayerWindowController {
       player.info.cachedWindowScale = windowScale
       player.mpv.setDouble(MPVOption.Window.windowScale, windowScale, level: .verbose)
     }
+  }
+
+  /// Cycle wide-video letterboxing with the `u` key.
+  ///
+  /// The first press removes half the empty bars. The second crops until the picture meets the top and bottom of the screen. The third restores the original frame.
+  func cycleScreenFill() {
+    guard loaded, window != nil, player.info.isAudio != .isAudio else { return }
+    let videoSize = player.videoSizeForDisplay
+    guard videoSize.0 > 0, videoSize.1 > 0 else { return }
+
+    let next = screenFillLevel.next
+    log("Cycling screen fill from \(screenFillLevel) to \(next)")
+    screenFillLevel = next
+
+    switch next {
+    case .off:
+      player.mpv.setDouble(MPVOption.Video.panscan, next.panscan)
+      restoreWindowAfterScreenFill()
+    case .half, .full:
+      expandWindowToScreenForFill()
+      player.mpv.setDouble(MPVOption.Video.panscan, next.panscan)
+    }
+
+    forceDraw("screen fill")
+    player.sendOSD(.custom(next.osdText))
+  }
+
+  /// Size the window to the visible screen so pan-and-scan has letterbox bars to eat. Fullscreen already is that viewport.
+  private func expandWindowToScreenForFill() {
+    guard let window, !fsState.isFullscreen else { return }
+    guard let screen = window.screen ?? NSScreen.main else { return }
+    if screenFillRestoreFrame == nil {
+      screenFillRestoreFrame = window.frame
+    }
+    window.aspectRatio = .zero
+    let target = screen.visibleFrame
+    let animate = !Preference.bool(for: .disableAnimations) && window.isVisible
+    window.setFrame(target, display: true, animate: animate)
+    if animate {
+      window.setFrame(target, display: true)
+    }
+    updateWindowParametersForMPV(withFrame: target)
+  }
+
+  private func restoreWindowAfterScreenFill() {
+    guard let window else { return }
+    let saved = screenFillRestoreFrame
+    screenFillRestoreFrame = nil
+    guard !fsState.isFullscreen, let saved else { return }
+
+    let animate = !Preference.bool(for: .disableAnimations) && window.isVisible
+    window.setFrame(saved, display: true, animate: animate)
+    if animate {
+      window.setFrame(saved, display: true)
+    }
+    let (width, height) = player.videoSizeForDisplay
+    setWindowAspectRatio(NSSize(width: width, height: height))
+    updateWindowParametersForMPV(withFrame: saved)
+  }
+
+  /// A new file gets the normal frame. Pan-and-scan would otherwise stick inside fullscreen.
+  private func resetScreenFillForNewFile() {
+    let saved = screenFillRestoreFrame
+    guard screenFillLevel != .off || saved != nil else { return }
+    screenFillLevel = .off
+    screenFillRestoreFrame = nil
+    player.mpv.setDouble(MPVOption.Video.panscan, 0)
+    // Put the previous window back before the normal sizing pass measures it.
+    guard !fsState.isFullscreen, let saved, let window else { return }
+    window.setFrame(saved, display: true, animate: false)
   }
 
   func setWindowScale(_ scale: Double) {

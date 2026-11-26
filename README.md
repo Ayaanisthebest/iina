@@ -1,3 +1,14 @@
+> **This is a modified copy of [iina/iina](https://github.com/iina/iina).**
+> The original project is the work of its authors. This copy adds my own changes on top of upstream commit `61f97fa` and is not affiliated with or endorsed by them.
+
+## My changes
+
+- **Fill Screen (`u` key):** cycles wide video through half the letterbox bars removed, picture flush with the screen, and the original frame. Also in the menu.
+
+The upstream README follows. Its download links and badges point to the original project, not to this copy.
+
+---
+
 <p align="center">
 <img height="256" src="https://iina.io/img/icon.png">
 </p>

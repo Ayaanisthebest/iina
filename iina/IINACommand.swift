@@ -29,6 +29,8 @@ enum IINACommand: String {
   case biggerWindow = "bigger-window"
   case smallerWindow = "smaller-window"
   case fitToScreen = "fit-to-screen"
+  /// Cycle wide-video letterboxing: half the bars, flush with the screen, then the original frame.
+  case cycleScreenFill = "cycle-screen-fill"
 
   case saveCurrentPlaylist = "save-playlist"
   case showCurrentFileInFinder = "show-current-file-in-finder"

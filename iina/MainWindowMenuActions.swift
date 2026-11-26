@@ -30,6 +30,10 @@ extension MainWindowController {
     sidebars.show(tab: "sub")
   }
 
+  @objc func menuCycleScreenFill(_ sender: NSMenuItem) {
+    cycleScreenFill()
+  }
+
   @objc func menuChangeWindowSize(_ sender: NSMenuItem) {
     // -1: normal(non-retina), same as 1 when on non-retina screen
     //  0: half
